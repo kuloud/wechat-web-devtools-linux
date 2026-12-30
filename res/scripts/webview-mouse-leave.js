@@ -1,4 +1,15 @@
 /* wechat-devtools linux webview mouse leave begin */
+// Electron 45 mobile emulation lays out the page at 980 CSS px and then
+// shrinks it to the phone. The IDE already scales the entire phone to fit.
+function wechatLinuxEmulateDevice(view, options) {
+    if (process.platform === "linux" && process.versions.electron?.startsWith("45.") &&
+        options.screenPosition === "mobile" && view.hostWebContents &&
+        URL.parse(view.getURL())?.pathname.startsWith("/__pageframe__/")) {
+        return view.enableDeviceEmulation({ ...options, screenPosition: "desktop" });
+    }
+    return view.enableDeviceEmulation(options);
+}
+
 ;(() => {
     if (process.platform !== "linux") return;
 

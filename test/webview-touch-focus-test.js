@@ -24,6 +24,10 @@ exports.WebviewInstance = class {
 const mainModuleSource = `
 // Emulation.setEmitTouchEventsForMouse
 exports.WebviewManagerServiceMain = class {
+    getWebContentById(id) { return this.views.get(id); }
+    async setEmulationDeviceMetricsOverride(id, options) {
+        this.getWebContentById(id).enableDeviceEmulation(options);
+    }
     tryGetWebContentById(id) { return this.views.get(id); }
     fireTouchModeChangeEvent(id, enabled) { this.notifications.push([id, enabled]); }
     setEmulationTouch(id, enabled, extra) {
@@ -51,11 +55,49 @@ test("finds the Electron module, applies once, and replaces an older patch", t =
     const applied = fs.readFileSync(file, "utf8");
     assert.ok(applied.endsWith(patch));
     assert.ok(fs.readFileSync(mainFile, "utf8").endsWith(mouseLeavePatch));
+    const mainApplied = fs.readFileSync(mainFile, "utf8");
     patchWebviewTouchFocus(dir);
+    assert.equal(fs.readFileSync(mainFile, "utf8"), mainApplied);
     assert.equal(fs.readFileSync(file, "utf8"), applied);
     fs.writeFileSync(file, applied.replace("if (process.platform", "// previous patch\n    if (process.platform"));
     patchWebviewTouchFocus(dir);
     assert.equal(fs.readFileSync(file, "utf8"), applied);
+});
+
+test("rejects changed upstream device emulation before writing either module", t => {
+    const { dir, file, mainFile } = fixture(t);
+    fs.writeFileSync(mainFile, mainModuleSource.replace("enableDeviceEmulation", "newAPI"));
+    assert.throws(() => patchWebviewTouchFocus(dir), /device metrics/);
+    assert.equal(fs.readFileSync(file, "utf8"), moduleSource);
+});
+
+test("only Linux Electron 45 pageframes bypass mobile viewport autoscaling", async t => {
+    const { dir, mainFile } = fixture(t);
+    patchWebviewTouchFocus(dir);
+    const source = fs.readFileSync(mainFile, "utf8");
+    const page = "http://localhost:1234/__pageframe__/index";
+    for (const [platform, electron, url, expected] of [
+        ["linux", "45.8.3", page, "desktop"],
+        ["linux", "45.8.3", "", "mobile"],
+        ["linux", "45.8.3", "http://localhost/h5?next=/__pageframe__/", "mobile"],
+        ["linux", "37.0.0", page, "mobile"],
+        ["linux", "46.0.0", page, "mobile"],
+        ["win32", "45.8.3", page, "mobile"],
+    ]) {
+        const context = { exports: {}, process: { platform, versions: { electron } }, URL, require: () => ({}) };
+        vm.runInNewContext(source, context);
+        const service = new context.exports.WebviewManagerServiceMain();
+        const calls = [];
+        service.views = new Map([[1, {
+            hostWebContents: {}, getURL: () => url, enableDeviceEmulation: opts => calls.push({ ...opts }),
+        }]]);
+        for (const [width, height] of [[390, 844], [844, 390]]) {
+            const options = Object.freeze({ screenPosition: "mobile", viewSize: { width, height },
+                screenSize: { width, height }, deviceScaleFactor: 3, scale: 1 });
+            await service.setEmulationDeviceMetricsOverride(1, options);
+            assert.deepEqual(calls.splice(0), [{ ...options, screenPosition: expected }]);
+        }
+    }
 });
 
 test("rejects missing or ambiguous modules without modifying candidates", t => {

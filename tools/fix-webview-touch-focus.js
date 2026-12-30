@@ -4,6 +4,17 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
+// Route just the official simulator's metrics call through the Linux shim.
+// Keep the upstream options intact and fail the build if its shape changes.
+function patchDeviceMetrics(source) {
+    const method = /(\bsetEmulationDeviceMetricsOverride\s*\([^)]*\)\s*\{\s*)(this\.getWebContentById\(\w+\))\.enableDeviceEmulation\(/g;
+    const result = source.replace(method, "$1wechatLinuxEmulateDevice($2,");
+    if ((result.match(/\bwechatLinuxEmulateDevice\(/g) || []).length !== 1) {
+        throw new Error("Expected one simulator device metrics call");
+    }
+    return result;
+}
+
 function patchWebviewTouchFocus(packageDir) {
     const jsDir = path.join(packageDir, "js");
     const modules = fs.readdirSync(jsDir, { withFileTypes: true })
@@ -22,6 +33,7 @@ function patchWebviewTouchFocus(packageDir) {
         },
         {
             name: "WebviewManagerServiceMain",
+            transform: patchDeviceMetrics,
             script: "webview-mouse-leave.js",
             marker: "webview mouse leave",
             matches: source => /\bexports\.WebviewManagerServiceMain\s*=/.test(source) &&
@@ -30,7 +42,7 @@ function patchWebviewTouchFocus(packageDir) {
     ];
 
     // Validate both version-dependent modules before changing either one.
-    const changes = patches.map(({ name, script, marker, matches }) => {
+    const changes = patches.map(({ name, script, marker, matches, transform }) => {
         const candidates = modules.filter(({ source }) => matches(source));
         if (candidates.length !== 1) {
             throw new Error(`Expected one Electron ${name} module, found ${candidates.length}`);
@@ -49,6 +61,7 @@ function patchWebviewTouchFocus(packageDir) {
             original = source.slice(0, start);
         }
 
+        if (transform) original = transform(original);
         const patch = fs.readFileSync(path.join(__dirname, "../res/scripts", script), "utf8");
         return { file, source, result: `${original.trimEnd()}\n${patch}` };
     });
