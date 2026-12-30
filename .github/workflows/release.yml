@@ -19,68 +19,68 @@ on:
 jobs:
   build-src:
     uses: ./.github/workflows/build-src.yml
-    secrets: inherit
   build-tar:
     needs:
       - build-src
     uses: ./.github/workflows/build-tar.yml
-    secrets: inherit
   build-deb:
     needs:
       - build-src
     uses: ./.github/workflows/build-deb.yml
-    secrets: inherit
+    secrets:
+      GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
+
   upload:
-    name: Create release and upload artifacts
-    needs:
-      - build-tar
-      - build-deb
-      # - build-snap
-      # - build-arch
+    name: Verify and publish packages
+    needs: [build-tar, build-deb]
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Download artifacts
-        uses: actions/download-artifact@v4
-      - name: Inspect directory after downloading artifacts
-        run: ls -alFR
-
-      - name: Generate TAG
-        id: tag
-        env:
-          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/') }}
-          REF_NAME: ${{ github.ref_name }}
-        run: |
-          tag='continuous'
-          name='Continuous Build'
-          if [[ "$IS_TAG" == 'true' ]]; then
-            tag="$REF_NAME"
-            name="$REF_NAME"
-          fi
-          echo "tag result: $tag - $name"
-          echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "name=$name" >> "$GITHUB_OUTPUT"
-
-      - name: Create release and upload artifacts
-        if: startsWith(github.ref, 'refs/heads/')
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          APPIMAGE_EXTRACT_AND_RUN: '1'
-        run: |
-          wget -q https://github.com/TheAssassin/pyuploadtool/releases/download/continuous/pyuploadtool-x86_64.AppImage
-          chmod +x pyuploadtool-x86_64.AppImage
-          ./pyuploadtool-x86_64.AppImage **build/WeChat*.AppImage **build/*.tar.gz **build/*.deb
-
-      - name: Release
-        uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
+      - uses: actions/checkout@v4
         with:
-          # note you'll typically need to create a personal access token
-          # with permissions to create releases in the other repo
-          name: ${{ steps.tag.outputs.name }}
-          tag_name: ${{ steps.tag.outputs.tag }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*.build'
+          path: dist
+          merge-multiple: true
+      - name: Check packages and generate SHA256SUMS
+        working-directory: dist
+        run: |
+          set -euo pipefail
+          tar -tzf WeChat*.tar.gz > "$RUNNER_TEMP/tar-files"
+          grep -q '/resources/app.asar$' "$RUNNER_TEMP/tar-files"
+          dpkg-deb --contents *.deb > "$RUNNER_TEMP/deb-files"
+          grep -q '/resources/app.asar$' "$RUNNER_TEMP/deb-files"
+          chmod +x WeChat*.AppImage
+          ./WeChat*.AppImage --appimage-extract resources/app.asar
+          test -s squashfs-root/resources/app.asar
+          sha256sum WeChat*.AppImage *.tar.gz *.deb > SHA256SUMS
+      - name: Configure optional release signing
+        id: gpg
+        env:
+          GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
+        run: bash tools/ci-signing-key.sh
+      - name: Sign and verify checksums
+        if: steps.gpg.outputs.sign == 'true'
+        working-directory: dist
+        env:
+          KEY_ID: ${{ steps.gpg.outputs.fingerprint }}
+        run: |
+          gpg --batch --local-user "$KEY_ID" --armor --detach-sign SHA256SUMS
+          gpg --batch --verify SHA256SUMS.asc SHA256SUMS
+      - name: Publish continuous build or version tag
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_type == 'tag' && github.ref_name || 'Continuous Build' }}
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || 'continuous' }}
+          target_commitish: ${{ github.sha }}
+          prerelease: ${{ github.ref_type != 'tag' }}
+          fail_on_unmatched_files: true
           files: |
-            **build/WeChat*.AppImage
-            **build/*.tar.gz
-            **build/*.deb
+            dist/WeChat*.AppImage
+            dist/*.tar.gz
+            dist/*.deb
+            dist/SHA256SUMS*
