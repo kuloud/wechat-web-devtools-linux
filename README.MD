@@ -28,4 +28,6 @@ sha256sum --check --ignore-missing SHA256SUMS
 
 安装 Docker 后，在仓库根目录运行 `./tools/build-with-docker.sh`。构建完成后执行 `./bin/wechat-devtools`。
 
-本项目基于 [msojocs 的 Linux 移植项目](https://github.com/msojocs/wechat-web-devtools-linux)，脚本遵循 [MIT 许可](license.md)。微信开发者工具版权归腾讯所有。
+[更新记录](CHANGELOG.MD) · [常见问题](docs/FAQ.MD) · [参与贡献](CONTRIBUTING.MD)
+
+Linux 移植脚本 © 2022 [msojocs](https://github.com/msojocs/wechat-web-devtools-linux)，© 2026 kuloud，采用 [MIT 许可](license.md)。微信开发者工具版权归腾讯所有。

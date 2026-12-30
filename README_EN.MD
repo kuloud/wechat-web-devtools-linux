@@ -28,4 +28,6 @@ sha256sum --check --ignore-missing SHA256SUMS
 
 Install Docker and run `./tools/build-with-docker.sh` from the repository root. Start the IDE with `./bin/wechat-devtools`.
 
-Based on [msojocs’ Linux port](https://github.com/msojocs/wechat-web-devtools-linux). The scripts use the [MIT license](license.md). Tencent holds the copyright to WeChat DevTools.
+[Changelog](CHANGELOG.MD) · [FAQ](docs/FAQ.MD) · [Contributing](CONTRIBUTING.MD)
+
+Linux port scripts © 2022 [msojocs](https://github.com/msojocs/wechat-web-devtools-linux) and © 2026 kuloud, licensed under [MIT](license.md). Tencent holds the copyright to WeChat DevTools.
