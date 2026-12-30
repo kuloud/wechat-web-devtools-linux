@@ -35,17 +35,26 @@ jobs:
           echo "tag result: $tag - $name"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "name=$name" >> "$GITHUB_OUTPUT"
-      # https://stackoverflow.com/questions/61096521/how-to-use-gpg-key-in-github-actions
-      # gpg --generate-key
-      # gpg --export-secret-keys YOUR_ID_HERE | base64 > private.key
-      - name: Configure GPG Key
+      - name: Configure optional DEB signing
         id: gpg
-        run: |
-          echo -n "$GPG_SIGNING_KEY" | base64 --decode | gpg --import
-          gpg --list-secret-keys jiyecafe@gmail.com
-          echo "sign=true" >> "$GITHUB_OUTPUT"
         env:
           GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$GPG_SIGNING_KEY" ]]; then
+            echo "::notice::No GPG_SIGNING_KEY configured. Building without Debian signing."
+            echo "sign=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          printf '%s' "$GPG_SIGNING_KEY" | base64 --decode | gpg --batch --import
+          fingerprint=$(gpg --batch --with-colons --list-secret-keys |
+            awk -F: '$1 == "sec" { primary = 1 } primary && $1 == "fpr" { print $10; primary = 0 }')
+          if [[ ! "$fingerprint" =~ ^[A-F0-9]{40,64}$ ]]; then
+            echo "::error::Expected one GPG signing key"
+            exit 1
+          fi
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+          echo "sign=true" >> "$GITHUB_OUTPUT"
 
       - name: Prepare
         run: |
@@ -56,6 +65,7 @@ jobs:
         env:
           BUILD_VERSION: ${{ steps.tag.outputs.tag }}
           SIGN_DEB: ${{ steps.gpg.outputs.sign }}
+          DEB_SIGN_KEYID: ${{ steps.gpg.outputs.fingerprint }}
           WINE: 'false'
         run: |
           mkdir -p tmp/build

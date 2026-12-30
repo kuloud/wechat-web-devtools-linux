@@ -108,6 +108,8 @@ fi
 debuild_args=(--no-tgz-check -i -I)
 if [[ "$SIGN_DEB" != 'true' ]]; then
   debuild_args+=(-us -uc)
+elif [[ -n "$DEB_SIGN_KEYID" ]]; then
+  debuild_args+=("-k$DEB_SIGN_KEYID")
 fi
 debuild "${debuild_args[@]}"
 mv $tmp_dir/*.deb $tmp_dir/build
