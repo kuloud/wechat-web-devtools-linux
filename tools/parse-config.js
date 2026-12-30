@@ -12,6 +12,7 @@ const options = {
     '--get-arch': {
         type: 'boolean',
     },
+    '--get-electron-sha256': { type: 'boolean' },
     '--get-electron-url': {
         type: 'boolean',
     },
@@ -71,6 +72,11 @@ if (configArg['get-arch']) {
     exit(0);
 }
 
+if (configArg['get-electron-sha256']) {
+    console.log(config.electron.urls[configArg.arch].sha256);
+    exit(0);
+}
+
 if (configArg['get-electron-url']) {
     console.log(config.electron.urls[configArg.arch].template.replace(/\${version}/g, config.electron.urls[configArg.arch].version));
     exit(0);
@@ -82,7 +88,7 @@ if (configArg['get-electron-version']) {
 }
 
 if (configArg['get-node-version']) {
-    // 原生模块的目标 ABI 版本，与执行构建脚本的环境 Node.js 版本无关。
+    // Electron 内置的 Node.js 版本，与执行构建脚本的环境 Node.js 版本无关。
     console.log(config.node.versions[configArg.arch]);
     exit(0);
 }

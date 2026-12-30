@@ -14,7 +14,7 @@
 
 ## 二、环境准备
 
-1. Node.js 22 LTS（含 npm/npx）、`7z`；编译 `nodegit` 还需要 `python3 gcc g++ make pkg-config libkrb5-dev libssh2-1-dev openssl` 等，详见 README「自行构建 / 方法1」。
+1. Node.js 24 LTS（≥ 24.15，含 npm）、`7z`；编译 `nodegit` 还需要 `python3 gcc g++ make pkg-config libkrb5-dev libssh2-1-dev libssl-dev libxkbfile-dev` 等，详见 README「自行构建 / 方法1」。
 2. 推荐用 docker 构建（README「方法0」）：`tools/build-with-docker.sh`；本机构建：`./tools/setup-wechat-devtools.sh`。
 3. `resources/`、`electron/`、`cache/`、`tmp/`、`node_modules` 都不入库（见 `.gitignore`），由脚本下载/生成；**提交 PR 时不要把这些带进来**。
 
@@ -28,7 +28,7 @@ INSTALL_START → 装 asar/node-gyp → 下载 electron → 下载并按 7z 解�
 ```
 
 - 失败后直接重跑即可从当前步骤继续；想从头来：`rm -rf tmp/.step resources electron`。
-- 版本集中配置在 `conf/config.json`：`devtools.version`、`electron`、`compiler.version`、`node.versions`（后者只决定原生模块的目标 ABI，不限制构建机的 Node 版本）。
+- 版本集中配置在 `conf/config.json`：`devtools.version`、`electron`、`compiler.version`、`node.versions`（记录内置 Node 版本）。编译目标使用 Electron 头文件。升级时同步校验 Electron 版本、modules、内置 Node 版本和下载包 SHA256，更新 Skyline 时同步校验压缩包 SHA256。
 - 构建产物：
   - `resources/app.asar`：打包后的官方应用（除 unpack 列表外的所有文件）；
   - `resources/app.asar.unpacked/`：unpack 列表里的文件（`**/bin/**`、`**/js/unpack/**`、`**/js/common/cli/*.js`、`**/*.node`、`package.json` 等）；
@@ -42,7 +42,7 @@ tools/asar-helper.sh unpack   # app.asar → app/，之后 app.asar 与 app.asar
 tools/asar-helper.sh pack     # app/ → app.asar（并按 --unpack 列表生成 app.asar.unpacked），之后 app/ 被删除
 ```
 
-⚠️ 两者互相消耗：解包后必须打包回来。只想读代码的话用 `npx asar extract` 解到临时目录，别动工作区。
+⚠️ 两者互相消耗：解包后必须打包回来。只想读代码的话用 `tools/runtime/node_modules/.bin/asar extract` 解到临时目录，别动工作区。
 
 ## 四、补丁怎么写（核心约定）
 
@@ -105,7 +105,7 @@ tools/asar-helper.sh pack     # app/ → app.asar（并按 --unpack 列表生成
 ## 五、怎么找到要改的地方
 
 1. 从稳定处入手：`package.json` 的 `main` 是 `js/electron/main.js`；各窗口入口是 `js/electron/*.js`（`entrance.js`、`preload.js`、各 `*.popup.js`）。
-2. 搜压缩代码：`grep -rn '关键词' resources/app | head`；在打包文件里搜字符串用 `grep -a`；`npx asar list resources/app.asar | grep xxx` 可先看有没有对应文件。
+2. 搜压缩代码：`grep -rn '关键词' resources/app | head`；在打包文件里搜字符串用 `grep -a`；`tools/runtime/node_modules/.bin/asar list resources/app.asar | grep xxx` 可先看有没有对应文件。
 3. 顺着 `require` 往下追：`js/electron/*.js` 里 `require('../../js/<hash>.js')` 指向的共享模块，就是业务逻辑所在。
 4. 搞不清某个值从哪来时，打日志验证比读压缩代码快：先确认它在哪个进程（主进程 / 后端 fork 的子进程 / 渲染进程），再看该进程的入口文件。
 
@@ -154,7 +154,7 @@ HOME=/tmp/hdt-home XDG_CONFIG_HOME= bin/wechat-devtools    # 数据与日志在 
 | `xxx is not exist` | 目标文件路径在官方新版本里变了 → 更新 `tools/fix-*.sh` 的路径，或改为按形状定位（4.2 B） |
 | 补丁没生效但构建没报错 | 匹配条件静默失配（函数改名/搬走）→ 加上构建期校验，报错退出 |
 | 打包后只剩 `resources/app.asar`，改动没了 | 忘了 `tools/asar-helper.sh pack` |
-| 原生模块 ABI / Binding 报错 | `tools/rebuild-node-modules.sh`；目标 ABI 由 `conf/config.json` 的 `node.versions` 决定 |
+| 原生模块 ABI / Binding 报错 | `tools/rebuild-node-modules.sh`；用 `bash test/runtime-smoke.sh` 验证实际 Electron ABI 和官方包装层 |
 | 7z 解压失败、下载失败 | 7z 版本过低、网络问题，见 README「自行构建 / 方法1」 |
 | 构建中断后重跑 | 从 `tmp/.step` 记录的步骤继续；`rm -rf tmp/.step` 可从头开始 |
 

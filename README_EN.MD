@@ -12,8 +12,8 @@
 
 [![Node.js CI](https://github.com/msojocs/wechat-devtools-linux/actions/workflows/release.yml/badge.svg)](https://github.com/msojocs/wechat-devtools-linux/actions/workflows/release.yml)
 [![wechat-tools](https://img.shields.io/badge/wechat--devtools-2.02.2612010-blue)](https://developers.weixin.qq.com/miniprogram/dev/devtools/download.html)
-[![electron](https://img.shields.io/badge/electron-36.6.0-green)](https://www.electronjs.org/releases/stable)
-[![node](https://img.shields.io/badge/node-22.16.0-orange)](https://nodejs.org/en/)
+[![electron](https://img.shields.io/badge/electron-45.8.3-green)](https://www.electronjs.org/releases/stable)
+[![node](https://img.shields.io/badge/node-24.24.0-orange)](https://nodejs.org/en/)
 [![wx-compiler](https://img.shields.io/badge/wx--compiler-0.2.0-pink)](https://github.com/msojocs/wx-compiler)
 
   This is a Linux version of the WeChat DevTools.

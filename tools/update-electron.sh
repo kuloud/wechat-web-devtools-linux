@@ -5,14 +5,21 @@ devtools_enable_error_trap
 set -ex
 
 # 从js获取配置
-electron_url=$(node "$root_dir/tools/parse-config.js" --get-electron-url $@)
+electron_url=$(node "$root_dir/tools/parse-config.js" --get-electron-url "$@")
 file_name=$(basename "$electron_url")
+digest=$(node "$root_dir/tools/parse-config.js" --get-electron-sha256 "$@")
+mkdir -p "$root_dir/cache"
+check_zip() {
+    printf '%s  %s\n' "$digest" "$1" | sha256sum --check -
+}
 # download
 local_path="$root_dir/cache/$file_name"
 if [ ! -f "$local_path" ]; then
     wget -c -O "$local_path.tmp" "$electron_url"
+    check_zip "$local_path.tmp"
     mv "$local_path.tmp" "$local_path"
 fi
+check_zip "$local_path"
 # extract
 rm -rf "$root_dir/electron"
 mkdir -p "$root_dir/electron"

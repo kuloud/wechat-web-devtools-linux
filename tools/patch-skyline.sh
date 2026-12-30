@@ -15,9 +15,13 @@ fi
 skyline_url=$(node "$root_dir/tools/parse-config.js" --get-skyline-url)
 archive="$cache_dir/$(basename "$skyline_url")"
 mkdir -p "$cache_dir"
-rm -f "$archive" "$archive.tmp"
-wget -c -O "$archive.tmp" "$skyline_url"
-mv "$archive.tmp" "$archive"
+digest=$(node -p "require(process.argv[1]).skyline.sha256" "$root_dir/conf/config.json")
+if [[ ! -f "$archive" ]]; then
+    wget -c -O "$archive.tmp" "$skyline_url"
+    printf '%s  %s\n' "$digest" "$archive.tmp" | sha256sum --check -
+    mv "$archive.tmp" "$archive"
+fi
+printf '%s  %s\n' "$digest" "$archive" | sha256sum --check -
 
 tmp_dir=$(mktemp -d)
 trap 'rm -rf "$tmp_dir"' EXIT

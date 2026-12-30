@@ -43,6 +43,23 @@ mkdir -p "$root_dir/tmp"
 # 步骤
 source "step.sh"
 
+# 资源补丁可能中途失败。续建时从原始安装包恢复，避免混用不同 ABI。
+target_electron=$(node "$root_dir/tools/parse-config.js" --get-electron-version "$@")
+runtime_matches() {
+  [[ -x "$root_dir/electron/electron" && -f "$root_dir/electron/version" &&
+     $(cat "$root_dir/electron/version") == "$target_electron" ]]
+}
+case "$CURRENT_STEP" in
+  "$INSTALL_START"|"$INSTALL_NPM_CONFIG_SUCCESS") ;;
+  *)
+    if [[ ! -x "$root_dir/tools/runtime/node_modules/.bin/asar" ]] || ! runtime_matches; then
+      CURRENT_STEP=$INSTALL_START
+    else
+      CURRENT_STEP=$INSTALL_ELECTRON_SUCCESS
+    fi
+    ;;
+esac
+
 if [ $CURRENT_STEP == $INSTALL_START ];then
   rm -rf "$root_dir"/{electron,resources}
   step_switch $INSTALL_NPM_CONFIG_SUCCESS
@@ -63,52 +80,14 @@ fi
 
 if [ $CURRENT_STEP == $INSTALL_GYP_SUCCESS ];then
   echo "==========Initializing electron=========="
-  if [ -f "$root_dir/electron/electron" ]; then
-    success "electron安装完毕"
-  else
-    "$root_dir/tools/update-electron.sh" $@
-  fi
+  "$root_dir/tools/update-electron.sh" "$@"
   step_switch $INSTALL_ELECTRON_SUCCESS
 fi
 
-# 7z旧版本解压不正常
-# rm -rf "$root_dir/tmp/7z"
-# mkdir -p "$root_dir/tmp/7z"
-# cd "$root_dir/tmp/7z"
-# wget https://www.7-zip.org/a/7z2107-linux-x64.tar.xz
-# tar -xJf 7z2107-linux-x64.tar.xz
-# ln -s 7zz 7z
-# export PATH="$root_dir/tmp/7z:$PATH"
-
 if [ $CURRENT_STEP == $INSTALL_ELECTRON_SUCCESS ];then
   notice "==========Initializing wechat-devtools package=========="
-  if [[ $@ == *version* ]];then
-    # 参数有版本号，优先级高，清空TARGET_VERSION
-    echo "参数有版本号"
-    TARGET_VERSION=""
-  else
-    # 参数没有版本号，获取
-    echo "参数没有版本号"
-    VERSION_DATA=$(node "$root_dir/tools/parse-config.js" --get-devtools-version $@)
-    TARGET_VERSION="$VERSION_DATA"
-  fi
-  echo "TARGET_VERSION: $TARGET_VERSION"
-  if [ ! -f "$root_dir/resources/app/package.json" ];then
-    # 没装，直接装
-    "$root_dir/tools/update-wechat-devtools.sh" $@
-    
-    step_switch $INSTALL_WECHAT_SUCCESS
-  else
-    # 装了，获取已安装版本
-    DEVTOOLS_VERSION=$(node -p \
-      "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).version" \
-      "$root_dir/resources/app/package.json")
-    # 已安装, 比较目标版本
-    if [ "$TARGET_VERSION" != "$DEVTOOLS_VERSION" ];then
-      "$root_dir/tools/update-wechat-devtools.sh" $@
-    fi
-    step_switch $INSTALL_WECHAT_SUCCESS
-  fi
+  "$root_dir/tools/update-wechat-devtools.sh" "$@"
+  step_switch "$INSTALL_WECHAT_SUCCESS"
 fi
 
 if [ $CURRENT_STEP == $INSTALL_WECHAT_SUCCESS ];then
@@ -118,7 +97,7 @@ if [ $CURRENT_STEP == $INSTALL_WECHAT_SUCCESS ];then
 fi
 if [ $CURRENT_STEP == $INSTALL_FIX_SUCCESS ];then
   notice "Rebuilding wechat-devtools node modules"
-  "$root_dir/tools/rebuild-node-modules.sh" $@
+  "$root_dir/tools/rebuild-node-modules.sh" "$@"
   step_switch $INSTALL_REBUILD_SUCCESS
 fi
 

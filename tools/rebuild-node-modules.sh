@@ -10,38 +10,6 @@ notice() {
   echo -e "\033[36m $1 \033[0m "
 }
 
-fail() {
-  echo -e "\033[41;37m 失败 \033[0m $1"
-}
-
-has_https_proxy() {
-  [[ -v https_proxy && ${#https_proxy} -gt 0 ]]
-}
-
-with_openssl_proxy() {
-  if ! has_https_proxy; then
-    "$@"
-    return
-  fi
-
-  (
-    set +x
-    export GLOBAL_AGENT_HTTP_PROXY="$https_proxy"
-    export GLOBAL_AGENT_HTTPS_PROXY="$https_proxy"
-    if [[ -n "${no_proxy:-}" ]]; then
-      export GLOBAL_AGENT_NO_PROXY="$no_proxy"
-    fi
-    export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--require=$openssl_proxy_bootstrap"
-    unset http_proxy HTTP_PROXY https_proxy HTTPS_PROXY all_proxy ALL_PROXY
-    set -x
-    "$@"
-  )
-}
-
-# ─────────────────────────────────────────
-# 交叉编译判断与环境初始化
-# ─────────────────────────────────────────
-
 # 判断是否为 x86_64 → loongarch64 交叉编译
 is_loong64_cross() {
   [ "$arch" == "loongarch64" ] && [ "$(uname -m)" == "x86_64" ]
@@ -95,70 +63,12 @@ setup_cross_compile() {
 }
 
 # ─────────────────────────────────────────
-# 构建辅助函数
-# ─────────────────────────────────────────
-
-# node-gyp configure + build（在子目录内运行）
-node_gyp_build() {
-  local dir="$1"
-  notice "Build $dir (node-gyp)"
-  pushd "$dir"
-  node-gyp configure "${configure_args[@]}" --target="v$node_version" --openssl_fips=''
-  node-gyp build
-  popd
-}
-
-electron_gyp_build() {
-  local dir="$1"
-  notice "Build $dir (node-gyp)"
-  pushd "$dir"
-  HOME=~/.electron-gyp node-gyp configure "${configure_args[@]}" --target="$electron_version" --openssl_fips='' --dist-url=https://electronjs.org/headers
-  if [[ "$dir" == "nodegit" ]] && has_https_proxy; then
-    notice "Use https_proxy for OpenSSL downloads"
-    with_openssl_proxy env HOME="$HOME/.electron-gyp" node-gyp build
-  else
-    HOME=~/.electron-gyp node-gyp build
-  fi
-  popd
-}
-# 在临时叠加 loongarch64 C 兼容标志的子环境中执行任意命令
-# 用法：with_loong64_cflags <cmd> [args...]
-with_loong64_cflags() {
-  (
-    if is_loong64_cross; then
-      export CFLAGS="$CFLAGS -x c -std=gnu89 -Wno-error=incompatible-pointer-types -Wno-incompatible-pointer-types"
-      export CXXFLAGS="$CXXFLAGS -Wno-error=incompatible-pointer-types -Wno-incompatible-pointer-types"
-    fi
-    "$@"
-  )
-}
-
-# ─────────────────────────────────────────
-# 模块特定构建函数
-# ─────────────────────────────────────────
-
-build_nodegit() {
-  notice "Build nodegit"
-  pushd nodegit
-  # https://github.com/nodejs/node-gyp/issues/2673#issuecomment-1196931379
-  node-gyp configure "${configure_args[@]}" --target="v$node_version" --openssl_fips=''
-  # 交叉编译时需要为 libssh2 的 configure 脚本传入 --host，否则 libssh2 会误判为宿主机架构
-  if is_cross_compile; then
-    sed -i "s#libssh2ConfigureScript,#\`\${libssh2ConfigureScript} --host=${GNU_TRIPLET}\`,#" \
-      utils/configureLibssh2.js
-  fi
-  node-gyp build
-  rm -rf .github include src lifecycleScripts vendor utils build/vendor build/Release/.deps
-  popd
-}
-
-# ─────────────────────────────────────────
 # 主流程
 # ─────────────────────────────────────────
 
 root_dir=$(cd "$(dirname "$0")/.." && pwd -P)
 
-$root_dir/tools/asar-helper.sh unpack
+"$root_dir/tools/asar-helper.sh" unpack
 package_dir="$root_dir/resources/app"
 
 arch=$(node "$root_dir/tools/parse-config.js" --get-arch "$@")
@@ -213,26 +123,13 @@ rm -fr "${package_dir}/node_modules_tmp"
 mkdir -p "${package_dir}/node_modules_tmp/node_modules"
 
 notice "install modules"
-export JOBS=$(nproc)
-module_packages=(
-  extract-file-icon
-  native-keymap
-  node-pty@1.0.0
-  native-watchdog
-  @vscode/spdlog@0.13.11
-  nodegit@0.28.0-alpha.36
-  @vscode/sqlite3
-)
-if has_https_proxy; then
-  module_packages+=(global-agent@3.0.0)
-fi
+export JOBS="${JOBS:-$(nproc)}"
+tmp_modules="$package_dir/node_modules_tmp"
+cp "$root_dir"/tools/runtime/native/package*.json "$tmp_modules/"
+npm ci --prefix "$tmp_modules" --ignore-scripts --no-audit --no-fund
+node "$root_dir/tools/runtime/patch-nodegit.js" "$tmp_modules/node_modules/nodegit"
 
-# ── @swc/core Linux 原生绑定 ──────────────
-# @swc/core 依赖平台相关的 napi 预编译原生模块，打包内自带的是
-# Windows 版 (core-win32-x64-msvc)，Linux 下缺少对应 .node 会报
-# "Failed to load native binding" 并白屏。该绑定是预编译产物，
-# 复用下方公共安装逻辑按架构拉取对应版本即可，无需本地编译。
-# 参考: https://github.com/msojocs/wechat-web-devtools-linux/issues/197
+# SWC 必须与官方应用的 JS 包版本一致，单独安装以免改写原生模块锁文件。
 swc_core_dir="${package_dir}/node_modules/@swc/core"
 case "$arch" in
   x64)   swc_triple="linux-x64-gnu" ;;
@@ -241,76 +138,19 @@ case "$arch" in
 esac
 if [ -n "$swc_triple" ] && [ -d "$swc_core_dir" ]; then
   swc_version=$(node -p "require('${swc_core_dir}/package.json').version")
-  module_packages+=("@swc/core-${swc_triple}@${swc_version}")
-else
-  notice "跳过 @swc/core 原生绑定：$arch 无官方预编译版本或未安装 @swc/core"
-fi
-(
-  cd "${package_dir}/node_modules_tmp"
-  npm install \
-    "${module_packages[@]}" \
-    --ignore-scripts \
-    --registry=https://registry.npmmirror.com \
-    --nodegit_binary_host_mirror=https://npmmirror.com/mirrors/nodegit/v0.28.0-alpha.36/
-)
-
-if has_https_proxy; then
-  openssl_proxy_bootstrap="${package_dir}/node_modules_tmp/node_modules/global-agent/bootstrap.js"
-  if [[ ! -f "$openssl_proxy_bootstrap" ]]; then
-    fail "OpenSSL代理模块安装失败"
-    exit 1
-  fi
+  npm install --prefix "$tmp_modules/swc" --ignore-scripts --no-audit --no-fund \
+    --no-save --cpu="$arch" "@swc/core-${swc_triple}@${swc_version}"
+  cp "$tmp_modules/swc/node_modules/@swc/core-$swc_triple/swc.$swc_triple.node" "$swc_core_dir/"
 fi
 
-if [[ "${NODEGIT_SKIP_TESTS:-}" == "1" ]]; then
-  sed -i \
-    's/if (hostArch === targetArch) {/if (hostArch === targetArch \&\& process.env.NODEGIT_SKIP_TESTS !== "1") {/' \
-    "${package_dir}/node_modules_tmp/node_modules/nodegit/utils/acquireOpenSSL.mjs"
-fi
+# bin/node 与 GUI 使用同一个 Electron，所有扩展共享目标头文件。
+cd "$tmp_modules/node_modules"
+for addon in nodegit extract-file-icon native-keymap node-pty native-watchdog @vscode/spdlog @vscode/sqlite3; do
+  "$root_dir/tools/runtime/build-addon.sh" "$addon" --arch "$arch"
+  mkdir -p "$package_dir/node_modules/$addon/build/Release"
+  cp "$addon"/build/Release/*.node "$package_dir/node_modules/$addon/build/Release/"
+done
 
-# ── 逐模块重编译 ──────────────────────────
-# 注：每个模块单独 rebuild，交叉编译时可能需要单独调整配置。
-
-cd "${package_dir}/node_modules_tmp/node_modules"
-
-node_version=$(node "$root_dir/tools/parse-config.js" --get-node-version "$@")
-electron_version=$(node "$root_dir/tools/parse-config.js" --get-electron-version "$@")
-configure_args=(
-  --target_platform=linux
-  --target_arch="$arch"
-  --verbose
-  --registry=https://registry.npmmirror.com
-)
-
-electron_gyp_build "nodegit"
-node_gyp_build "extract-file-icon"
-node_gyp_build "native-keymap"
-electron_gyp_build "node-pty"
-node_gyp_build "native-watchdog"
-(cd "@vscode" && electron_gyp_build "spdlog")
-(cd "@vscode" && electron_gyp_build "sqlite3")
-
-# ── 清理编译产物冗余文件 ─────────────────
-notice "remove unused files"
-find . -name ".deps" | xargs -I{} rm -rf {}
-find . -name "obj.target" | xargs -I{} rm -rf {}
-find . -name "*.a" | xargs -I{} rm -f {}
-find . -name "*.lib" -delete
-find . -name "*..mk" -delete
-
-# ── 将 .node 文件回写到 Electron 应用目录 ───────
-# @swc/core 的 swc.<triple>.node 安装在 @swc/core-<triple>/ 下，需单独提取到
-# @swc/core/ 才能被 binding.js 加载。提取后删除整包，避免下方通用回写因目标
-# 目录 @swc/core-<triple>/ 不存在而报错。
-if [ -n "$swc_triple" ]; then
-  swc_pkg_dir="${package_dir}/node_modules_tmp/node_modules/@swc/core-${swc_triple}"
-  swc_node_src="${swc_pkg_dir}/swc.${swc_triple}.node"
-  [ -f "$swc_node_src" ] && cp -a "$swc_node_src" "${package_dir}/node_modules/@swc/core/swc.${swc_triple}.node"
-  rm -fr "$swc_pkg_dir"
-fi
-notice "copy node files"
-find . -name "*.node" | xargs -I{} cp -rf {} "${package_dir}/node_modules/{}"
-
-rm -rf "${package_dir}/node_modules_tmp"
-
-$root_dir/tools/asar-helper.sh pack
+cd "$root_dir"
+rm -rf "$tmp_modules"
+"$root_dir/tools/asar-helper.sh" pack

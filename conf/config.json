@@ -2,14 +2,16 @@
     "electron": {
         "urls": {
             "x64": {
-                "version": "37.10.3",
+                "version": "45.8.3",
+                "modules": "150",
+                "sha256": "274b637d90afc70e027efac2423161769b4ccc953c3af248d0287af6e6fe5d4c",
                 "template": "https://github.com/electron/electron/releases/download/v${version}/electron-v${version}-linux-x64.zip"
             }
         }
     },
     "node": {
         "versions": {
-            "x64": "22.21.1",
+            "x64": "24.24.0",
             "loongarch64": "18.20.4",
             "arm64": "16.13.1"
         }
@@ -24,6 +26,7 @@
     },
     "skyline": {
         "version": "v0.2.0",
+        "sha256": "85fb40149d8645b136b669f44ae8e8cbc15629efceeeeace5be1f13743e43897",
         "template": "https://github.com/msojocs/skyline-linux/releases/download/${version}/skyline-linux-${version}-linux-x64.tar.gz"
     }
 }
