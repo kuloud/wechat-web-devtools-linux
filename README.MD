@@ -105,7 +105,7 @@
 
 构建推荐使用 Node.js 24 LTS（≥ 24.15）和 npm。脚本根据 `tools/runtime/package-lock.json` 在项目内安装构建工具。手工使用 ASAR 脚本前先运行 `npm ci --prefix tools/runtime --ignore-scripts`。
 
-`conf/config.json` 中的 `node.versions` 仅指定原生模块的目标 ABI 版本，不限制构建环境的 Node.js 版本。发布包通过 `bin/node` 调用 Electron 内置的 Node.js。
+`conf/config.json` 中的 `node.versions.x64` 记录 Electron 内置 Node 版本。原生扩展统一使用目标 Electron 头文件编译。发布包通过 `bin/node` 调用同一个 Electron 运行时。
 
 1. 如果构建 `wine` 版本，请先在Linux环境中自行安装 `wine` `wine-binfmt`；
 2. 安装编译 `nodegit` 所需的依赖：`python3 libkrb5-dev gcc libssl-dev libssh2-1-dev libxkbfile-dev g++ make pkg-config` ；

@@ -15,6 +15,11 @@ async function main() {
   console.log('Electron', target.version, 'ABI', target.modules);
   load('native-keymap');
   load('native-watchdog');
+  load('wcc-electron/build/Release/wcc.node');
+  load('wcc-electron/build/Release/wcsc.node');
+  load('skyline-addon');
+  load('sharedMemory/sharedMemory.node');
+  load('node-float-pigment-css/float-pigment-css-for-nodejs.node');
   assert.match(load('@swc/core').transformSync('const ok = 1').code, /ok/);
   const git = load('nodegit');
   const repo = await git.Repository.init(path.resolve('repo'), 0);

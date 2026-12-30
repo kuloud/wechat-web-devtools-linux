@@ -99,7 +99,7 @@ After that, you can launch WeChat DevTools by clicking the application icon or r
 
 Use Node.js 24 LTS (≥ 24.15) and npm. The build installs local tools from `tools/runtime/package-lock.json`. Run `npm ci --prefix tools/runtime --ignore-scripts` before using the ASAR helper manually.
 
-The `node.versions` entries in `conf/config.json` specify the target ABI versions for native modules, independently of the Node.js version running the build. Release packages use Electron's built-in Node.js through `bin/node`.
+`node.versions.x64` in `conf/config.json` records the bundled Node version. Native addons use the target Electron headers. Release packages use the same runtime through `bin/node`.
 
 1. If building the `wine` version, install `wine` and `wine-binfmt` in your Linux environment first.
 2. Install build dependencies for `nodegit`: `python3 libkrb5-dev gcc libssl-dev libssh2-1-dev libxkbfile-dev g++ make pkg-config`.
