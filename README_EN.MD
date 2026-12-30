@@ -97,12 +97,12 @@ After that, you can launch WeChat DevTools by clicking the application icon or r
 
 ## Method 1
 
-The build uses `node`, `npm`, and `npx` from the environment's `PATH`. Install Node.js first (22 LTS with npm/npx is recommended). Build scripts do not download or create a project-local `node/` environment; npm build tools are installed under `cache/npm/node_global` by default. The Docker build image includes these dependencies.
+Use Node.js 24 LTS (≥ 24.15) and npm. The build installs local tools from `tools/runtime/package-lock.json`. Run `npm ci --prefix tools/runtime --ignore-scripts` before using the ASAR helper manually.
 
 The `node.versions` entries in `conf/config.json` specify the target ABI versions for native modules, independently of the Node.js version running the build. Release packages use Electron's built-in Node.js through `bin/node`.
 
 1. If building the `wine` version, install `wine` and `wine-binfmt` in your Linux environment first.
-2. Install build dependencies for `nodegit`: `python2.7 python3.6+ libkrb5-dev gcc openssl libssh2-1-dev g++ make pkg-config`.
+2. Install build dependencies for `nodegit`: `python3 libkrb5-dev gcc libssl-dev libssh2-1-dev libxkbfile-dev g++ make pkg-config`.
    
    Also, older `7z` versions may have issues (minimum version untested; e.g., the one in ubuntu16.04 doesn't work). See [`Dockerfile.electron`](docker/Dockerfile.electron) for reference.
 3. Clone this project:

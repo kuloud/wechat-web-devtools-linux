@@ -161,21 +161,6 @@ root_dir=$(cd "$(dirname "$0")/.." && pwd -P)
 $root_dir/tools/asar-helper.sh unpack
 package_dir="$root_dir/resources/app"
 
-# TODO: 兼容python2.7的命令
-PY_VERSION=$(python -V 2>&1 | awk '{print $2}' | awk -F '.' '{print $1}')
-if [ "$PY_VERSION" != "2" ]; then
-  hash python2.7 2>/dev/null || hash python2 2>/dev/null || {
-    fail "I require python2 but it's not installed.  Aborting."
-    exit 1
-  }
-  mkdir -p "$root_dir/tmp/bin"
-  if hash python2.7 2>/dev/null; then
-    ln -sf "$(which python2.7)" "$root_dir/tmp/bin/python"
-  else
-    ln -sf "$(which python2)" "$root_dir/tmp/bin/python"
-  fi
-fi
-
 arch=$(node "$root_dir/tools/parse-config.js" --get-arch "$@")
 setup_cross_compile
 
@@ -183,7 +168,6 @@ echo -e "\033[42;37m ######## 版本信息 $(date '+%Y-%m-%d %H:%M:%S') ########
 echo "arch:             $arch"
 echo "node version:     $(node --version)"
 echo "npm version:      $(npm --version)"
-python --version
 python3 --version
 
 # ── Windows 专属模块清理 ──────────────────

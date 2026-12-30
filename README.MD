@@ -103,12 +103,12 @@
 
 ## 方法1
 
-构建直接使用环境 `PATH` 中的 `node`、`npm` 和 `npx`，请预先安装 Node.js（推荐 22 LTS，含 npm/npx）。构建脚本不会下载或创建项目内的 `node/` 环境；npm 构建工具默认安装到 `cache/npm/node_global`。Docker 构建镜像已包含这些依赖。
+构建推荐使用 Node.js 24 LTS（≥ 24.15）和 npm。脚本根据 `tools/runtime/package-lock.json` 在项目内安装构建工具。手工使用 ASAR 脚本前先运行 `npm ci --prefix tools/runtime --ignore-scripts`。
 
 `conf/config.json` 中的 `node.versions` 仅指定原生模块的目标 ABI 版本，不限制构建环境的 Node.js 版本。发布包通过 `bin/node` 调用 Electron 内置的 Node.js。
 
 1. 如果构建 `wine` 版本，请先在Linux环境中自行安装 `wine` `wine-binfmt`；
-2. 安装编译 `nodegit` 所需的依赖：`python2.7 python3.6及以上 libkrb5-dev gcc openssl libssh2-1-dev g++ make pkg-config` ；
+2. 安装编译 `nodegit` 所需的依赖：`python3 libkrb5-dev gcc libssl-dev libssh2-1-dev libxkbfile-dev g++ make pkg-config` ；
    
    另外 `7z` 旧版解压可能存在问题（未测试最低版本号，比如：ubuntu16.04 自带的不行），请参考[`Dockerfile.electron`](docker/Dockerfile.electron)
 3. 克隆本项目：

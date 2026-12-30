@@ -1,0 +1,11 @@
+{
+  "name": "wechat-devtools-linux-build",
+  "private": true,
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "dependencies": {
+    "@electron/asar": "4.3.4",
+    "node-gyp": "13.2.0"
+  }
+}

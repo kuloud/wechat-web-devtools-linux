@@ -26,15 +26,15 @@ devtools_enable_error_trap # 捕获错误情况
 set -ex
 
 # 使用构建环境提供的 Node.js，npm 构建工具安装到项目缓存。
-for command in node npm npx; do
+for command in node npm; do
   if ! command -v "$command" >/dev/null 2>&1; then
-    fail "缺少构建依赖 $command，请安装 Node.js（推荐 22 LTS，含 npm/npx）或使用 tools/build-with-docker.sh"
+    fail "缺少构建依赖 $command，请安装 Node.js（推荐 24 LTS ≥ 24.15，含 npm）或使用 tools/build-with-docker.sh"
     exit 1
   fi
 done
-export npm_config_prefix="${npm_config_prefix:-$root_dir/cache/npm/node_global}"
+
 export npm_config_cache="${npm_config_cache:-$root_dir/cache/npm/node_cache}"
-export PATH="$npm_config_prefix/bin:$PATH"
+export PATH="$root_dir/tools/runtime/node_modules/.bin:$PATH"
 notice "使用环境 Node.js: $(command -v node)"
 node --version
 npm --version
@@ -55,12 +55,9 @@ if [[ -z "$HOME" || "$HOME" = "/" ]]; then
 fi
 
 if [ $CURRENT_STEP == $INSTALL_NPM_CONFIG_SUCCESS ];then
-  notice "=====安装node-gyp asar===="
-  npm uninstall node-gyp -g
-  npm install node-gyp@11 asar -g --registry=http://registry.npmmirror.com/
-  echo $PATH
-  node-gyp install
-  node-gyp list
+  npm ci --prefix "$root_dir/tools/runtime" --ignore-scripts --engine-strict --no-audit --no-fund
+  node-gyp --version
+  asar --version
   step_switch $INSTALL_GYP_SUCCESS
 fi
 

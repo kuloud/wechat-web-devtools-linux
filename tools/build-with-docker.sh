@@ -17,7 +17,6 @@ docker run --rm -i \
     -u "$(id -u):$(id -g)" \
     -e "ACTION_MODE=${ACTION_MODE:-false}" \
     -e "HOME=/workspace/cache/docker-home" \
-    -e "npm_config_prefix=/workspace/cache/npm/node_global" \
     -e "npm_config_cache=/workspace/cache/npm/node_cache" \
     -e "NODEGIT_SKIP_TESTS=1" \
     -w /workspace \
