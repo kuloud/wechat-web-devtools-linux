@@ -52,8 +52,10 @@ jobs:
           set -euo pipefail
           tar -tzf WeChat*.tar.gz > "$RUNNER_TEMP/tar-files"
           grep -q '/resources/app.asar$' "$RUNNER_TEMP/tar-files"
-          dpkg-deb --contents *.deb > "$RUNNER_TEMP/deb-files"
-          grep -q '/resources/app.asar$' "$RUNNER_TEMP/deb-files"
+          for deb in wechat-devtools-linux_*.deb io.github.kuloud.wechat-devtools_*.deb; do
+            dpkg-deb --contents "$deb" > "$RUNNER_TEMP/deb-files"
+            grep -q '/resources/app.asar$' "$RUNNER_TEMP/deb-files"
+          done
           chmod +x WeChat*.AppImage
           ./WeChat*.AppImage --appimage-extract resources/app.asar
           test -s squashfs-root/resources/app.asar

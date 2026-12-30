@@ -9,7 +9,7 @@ on:
 jobs:
   build-deb:
     name: Build DEB Package
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     strategy:
       matrix:
@@ -22,6 +22,8 @@ jobs:
           node-version: 24.x
       - name: Download artifacts
         uses: actions/download-artifact@v4
+        with:
+          pattern: wechat-devtools-*.src
 
       - name: Generate TAG
         id: tag
@@ -47,7 +49,10 @@ jobs:
       - name: Prepare
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential fakeroot devscripts debhelper # debmake lintian pbuilder
+          sudo apt-get install -y --no-install-recommends \
+            build-essential fakeroot debhelper lintian appstream desktop-file-utils \
+            libgtk-3-0t64 libgbm1 libasound2t64 libcups2t64 libnss3 libxkbcommon0 \
+            libgssapi-krb5-2 libssl3t64 libxkbfile1 libxss1 libxrandr2
 
       - name: Build Deb Package
         env:
@@ -59,7 +64,29 @@ jobs:
           mkdir -p tmp/build
           tools/build-prepare.sh
           tools/build-deepin.sh "$BUILD_VERSION"
-          dpkg-deb --info tmp/build/*.deb
+          for deb in tmp/build/*.deb; do dpkg-deb --info "$deb"; done
+
+      - name: Validate Debian and deepin packages without installing
+        run: bash test/deb-permissions-test.sh
+
+      - name: Check Debian policy and report vendor library exceptions
+        run: |
+          set -o pipefail
+          lintian --show-overrides --fail-on error tmp/build/wechat-devtools-linux_*.deb | tee tmp/lintian.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lintian-${{ matrix.ARCH }}
+          path: tmp/lintian.log
+          if-no-files-found: warn
+
+      - name: Use stable filenames for rolling release assets
+        if: steps.tag.outputs.tag == 'continuous'
+        run: |
+          cd tmp/build
+          mv wechat-devtools-linux_*_amd64.deb wechat-devtools-linux_amd64.deb
+          mv io.github.kuloud.wechat-devtools_*_amd64.deb io.github.kuloud.wechat-devtools_amd64.deb
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
