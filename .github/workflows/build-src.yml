@@ -33,6 +33,11 @@ jobs:
         run: |
           tools/build-with-docker.sh
 
+      - name: Verify the packaged runtime and native bindings
+        run: |
+          bash test/asar-roundtrip.sh
+          bash test/runtime-smoke.sh
+
       - name: Compress Resources
         run: |
           set -ex
@@ -44,7 +49,7 @@ jobs:
           test -x resources/app.asar.unpacked/node_modules/wcc-exec/wcc
           test -x resources/app.asar.unpacked/node_modules/wcc-exec/wcsc
           rm -f electron/node electron/node.exe electron/node-18.exe
-          tar -zcf tmp/src/src-linux.tar.gz bin electron resources tools
+          tar --exclude=tools/runtime/node_modules -zcf tmp/src/src-linux.tar.gz bin electron resources tools
 
       - name: Compress nodegit
         run: |
