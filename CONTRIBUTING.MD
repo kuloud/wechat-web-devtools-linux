@@ -165,3 +165,15 @@ HOME=/tmp/hdt-home XDG_CONFIG_HOME= bin/wechat-devtools    # 数据与日志在 
 - [微信 CLI 命令行文档](https://developers.weixin.qq.com/miniprogram/dev/devtools/cli.html)
 - Linux 版编译器：[wx-compiler](https://github.com/msojocs/wx-compiler)
 - Skyline：[skyline-client-server](https://github.com/msojocs/skyline-client-server)
+
+## 运行时性能对比
+
+将同一版本的官方 IDE 分别用基准壳与候选壳打包，解到两个独立目录。避免直接从正在使用的安装目录测试，系统可能将共享页的 PSS 分摊给日常运行的实例。测试需要 Python 3、psutil、Xvfb 和 xwininfo。
+
+```bash
+python3 test/benchmark-runtime.py /path/to/baseline /path/to/candidate --pairs 3 > startup.csv
+```
+
+每组轮换顺序，为每版新建临时用户目录，首次启动标为 fresh，复用该目录再次启动标为 repeat。每次观察 8 秒后终止测试进程。以 40 ms 为轮询间隔，map_ms 表示检测到 IDE 窗口的时间。pss_mib 和 live_cpu_s 分别为采样时存活进程树的 PSS 和累计 CPU 秒。测试不清空系统页缓存，不登录，不打开真实项目。报告时将 fresh 和 repeat 分列，保留原始 CSV。
+
+编译性能需单独固定项目提交、基础库版本、模拟器数量和缓存状态。分别记录编译开始、模拟器启动成功、代码加载完成及页面就绪时间，按操作和窗口配对。首启包含下载时单列，缺失或乱序事件另行统计。请勿提交登录信息、原始项目日志或崩溃转储。
