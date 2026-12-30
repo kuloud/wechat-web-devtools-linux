@@ -8,7 +8,8 @@
 
 | 格式 | 使用方法 |
 | --- | --- |
-| DEB | 在 Debian、Ubuntu 等系统上运行 `sudo apt install ./文件名.deb`，然后从应用菜单启动。 |
+| Debian / Ubuntu | 选择 `wechat-devtools-linux_amd64.deb`，运行 `sudo apt install ./wechat-devtools-linux_amd64.deb`。 |
+| deepin / UOS | 选择 `io.github.kuloud.wechat-devtools_amd64.deb`，这是按商店目录规范构建的候选包。 |
 | AppImage | 运行 `chmod +x 文件名.AppImage`，再执行 `./文件名.AppImage`。 |
 | tar.gz | 解压后进入目录，运行 `./bin/wechat-devtools`。 |
 
@@ -28,6 +29,6 @@ sha256sum --check --ignore-missing SHA256SUMS
 
 安装 Docker 后，在仓库根目录运行 `./tools/build-with-docker.sh`。构建完成后执行 `./bin/wechat-devtools`。
 
-[更新记录](CHANGELOG.MD) · [常见问题](docs/FAQ.MD) · [参与贡献](CONTRIBUTING.MD)
+[打包与兼容性](docs/Packaging.MD) · [更新记录](CHANGELOG.MD) · [常见问题](docs/FAQ.MD) · [参与贡献](CONTRIBUTING.MD)
 
 Linux 移植脚本 © 2022 [msojocs](https://github.com/msojocs/wechat-web-devtools-linux)，© 2026 kuloud，采用 [MIT 许可](license.md)。微信开发者工具版权归腾讯所有。

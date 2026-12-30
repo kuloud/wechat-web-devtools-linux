@@ -8,7 +8,8 @@ An unofficial Linux x86_64 port that retains the WeChat DevTools IDE and CLI. It
 
 | Format | How to run |
 | --- | --- |
-| DEB | On Debian or Ubuntu, run `sudo apt install ./filename.deb` and launch from the application menu. |
+| Debian / Ubuntu | Download `wechat-devtools-linux_amd64.deb` and run `sudo apt install ./wechat-devtools-linux_amd64.deb`. |
+| deepin / UOS | Choose `io.github.kuloud.wechat-devtools_amd64.deb` for the store layout. This is a submission candidate. |
 | AppImage | Run `chmod +x filename.AppImage`, then `./filename.AppImage`. |
 | tar.gz | Extract the archive, enter its directory and run `./bin/wechat-devtools`. |
 
@@ -28,6 +29,6 @@ sha256sum --check --ignore-missing SHA256SUMS
 
 Install Docker and run `./tools/build-with-docker.sh` from the repository root. Start the IDE with `./bin/wechat-devtools`.
 
-[Changelog](CHANGELOG.MD) · [FAQ](docs/FAQ.MD) · [Contributing](CONTRIBUTING.MD)
+[Packaging](docs/Packaging.MD) · [Changelog](CHANGELOG.MD) · [FAQ](docs/FAQ.MD) · [Contributing](CONTRIBUTING.MD)
 
 Linux port scripts © 2022 [msojocs](https://github.com/msojocs/wechat-web-devtools-linux) and © 2026 kuloud, licensed under [MIT](license.md). Tencent holds the copyright to WeChat DevTools.
