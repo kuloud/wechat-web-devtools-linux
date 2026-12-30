@@ -1,0 +1,20 @@
+# The upstream Electron binary contains its Chromium codecs and rendering stack.
+# Replacing these requires rebuilding Chromium. Recheck each path at upgrades.
+wechat-devtools-linux: embedded-library freetype [usr/lib/wechat-devtools-linux/electron/electron]
+wechat-devtools-linux: embedded-library lcms2 [usr/lib/wechat-devtools-linux/electron/electron]
+wechat-devtools-linux: embedded-library libjpeg [usr/lib/wechat-devtools-linux/electron/electron]
+wechat-devtools-linux: embedded-library openjpeg [usr/lib/wechat-devtools-linux/electron/electron]
+wechat-devtools-linux: embedded-library srtp [usr/lib/wechat-devtools-linux/electron/electron]
+wechat-devtools-linux: embedded-library tiff [usr/lib/wechat-devtools-linux/electron/electron]
+
+# Skyline supplies a prelinked Flutter engine paired with its native plugin.
+wechat-devtools-linux: embedded-library freetype [usr/lib/wechat-devtools-linux/resources/app.asar.unpacked/node_modules/skyline-addon/build/libflutter_engine.so]
+wechat-devtools-linux: embedded-library libjpeg [usr/lib/wechat-devtools-linux/resources/app.asar.unpacked/node_modules/skyline-addon/build/libflutter_engine.so]
+wechat-devtools-linux: embedded-library libpng [usr/lib/wechat-devtools-linux/resources/app.asar.unpacked/node_modules/skyline-addon/build/libflutter_engine.so]
+
+# The pinned nodegit build links its vendored Git transport dependencies.
+wechat-devtools-linux: embedded-library libssh2 [usr/lib/wechat-devtools-linux/resources/app.asar.unpacked/node_modules/nodegit/build/Release/nodegit.node]
+wechat-devtools-linux: embedded-library zlib [usr/lib/wechat-devtools-linux/resources/app.asar.unpacked/node_modules/nodegit/build/Release/nodegit.node]
+
+# SWC provides a prebuilt Node addon with the YAML parser linked in.
+wechat-devtools-linux: embedded-library libyaml [usr/lib/wechat-devtools-linux/resources/app.asar.unpacked/node_modules/@swc/core/swc.linux-x64-gnu.node]

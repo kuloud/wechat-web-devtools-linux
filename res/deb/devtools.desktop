@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=WeChat DevTools for Linux
+Name[zh_CN]=微信开发者工具 Linux 版
+Comment=Develop and debug WeChat Mini Programs
+Comment[zh_CN]=开发和调试微信小程序
+Categories=Development;IDE;WebDevelopment;
+Exec=@ROOT@/bin/wechat-devtools %u
+Icon=@ID@
+Terminal=false
+StartupNotify=true
+StartupWMClass=wechat-devtools
+MimeType=x-scheme-handler/wechatide;

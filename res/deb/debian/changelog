@@ -1,0 +1,5 @@
+wechat-devtools-linux (BUILD_VERSION) UNRELEASED; urgency=medium
+
+  * Package WeChat DevTools for Linux x86_64.
+
+ -- kuloud <kuloud@outlook.com>  BUILD_DATE

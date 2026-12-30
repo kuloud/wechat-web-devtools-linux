@@ -1,0 +1,16 @@
+Source: wechat-devtools-linux
+Section: non-free/devel
+Priority: optional
+Maintainer: kuloud <kuloud@outlook.com>
+Build-Depends: debhelper-compat (= 13), python3
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/kuloud/wechat-web-devtools-linux
+
+Package: wechat-devtools-linux
+Architecture: amd64
+Depends: ${shlibs:Depends}, ${misc:Depends}, nodejs:any
+Description: unofficial Linux port of WeChat DevTools
+ Develop and debug WeChat Mini Programs with an editor, simulator,
+ debugger and command-line tools. This package includes the proprietary
+ WeChat DevTools application and a Linux Electron runtime.

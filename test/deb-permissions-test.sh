@@ -1,55 +1,58 @@
 #!/bin/bash
+# Inspect actual distribution files in a temporary directory, never install them.
 set -euo pipefail
-
-# Requires debhelper, fakeroot and dpkg-dev.
-root_dir=$(cd "$(dirname "$0")/.." && pwd -P)
-test_dir=$(mktemp -d)
-trap 'rm -rf "$test_dir"' EXIT
-
-for variant in linux wine; do
-  package="io.github.msojocs.wechat-devtools-$variant"
-  build_dir="$test_dir/$variant"
-  runtime="opt/apps/$package/files/bin/electron"
-  mkdir -p "$build_dir/debian/$package/$runtime"
-  cp "$root_dir/res/deepin/debian/rules" "$root_dir/res/deepin/debian/compat" "$build_dir/debian/"
-  printf '%s\n' \
-    "Source: $package" \
-    'Section: devel' \
-    'Priority: optional' \
-    'Maintainer: Test <test@example.com>' \
-    '' \
-    "Package: $package" \
-    'Architecture: all' \
-    'Description: Sandbox packaging regression fixture' > "$build_dir/debian/control"
-  printf '%s\n' \
-    "$package (1.0) unstable; urgency=medium" \
-    '' \
-    '  * Test fixture.' \
-    '' \
-    ' -- Test <test@example.com>  Sat, 05 Sep 2026 00:00:00 +0000' > "$build_dir/debian/changelog"
-  printf '%s\n' '#!/bin/sh' 'exit 0' > "$build_dir/debian/$package/$runtime/chrome-sandbox"
-  cp "$build_dir/debian/$package/$runtime/chrome-sandbox" "$build_dir/debian/$package/$runtime/electron"
-  chmod 755 "$build_dir/debian/$package/$runtime/chrome-sandbox"
-  chmod 777 "$build_dir/debian/$package/$runtime/electron"
-
-  (
-    cd "$build_dir"
-    fakeroot sh -ec '
-      make -f debian/rules override_dh_fixperms
-      dh_gencontrol
-      make -f debian/rules override_dh_builddeb
-    '
-  )
-
-  archive="$test_dir/${package}_1.0_all.deb"
-  dpkg-deb --fsys-tarfile "$archive" > "$test_dir/data.tar"
-  read -r mode owner _ < <(tar --numeric-owner -tvf "$test_dir/data.tar" "./$runtime/chrome-sandbox")
-  test "$mode" = '-rwsr-xr-x'
-  test "$owner" = '0/0'
-
-  # Normal runtime executables must still receive dh_fixperms defaults.
-  read -r mode owner _ < <(tar --numeric-owner -tvf "$test_dir/data.tar" "./$runtime/electron")
-  test "$mode" = '-rwxr-xr-x'
-  test "$owner" = '0/0'
-  echo "$package: chrome-sandbox is root:root 4755; electron is root:root 755"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "${1:-tmp/build}"
+shopt -s nullglob
+debs=(*.deb)
+[[ ${#debs[@]} == 2 ]]
+for deb in "${debs[@]}"; do
+  package=$(dpkg-deb -f "$deb" Package)
+  [[ $(dpkg-deb -f "$deb" Architecture) == amd64 ]]
+  deps=$(dpkg-deb -f "$deb" Depends)
+  [[ "$deps" == *libgtk-3* && "$deps" == *libc6* && "$deps" == *libnss3* ]]
+  target="$work/$package"
+  dpkg-deb --raw-extract "$deb" "$target"
+  dpkg-deb --contents "$deb" > "$work/contents"
+  awk '$2 != "root/root" {print; bad=1} END {exit bad}' "$work/contents"
+  (cd "$target" && md5sum --quiet -c DEBIAN/md5sums)
+  case "$package" in
+    wechat-devtools-linux)
+      [[ ! -e "$target/opt" ]]
+      runtime="$target/usr/lib/$package"
+      desktop="$target/usr/share/applications/io.github.kuloud.WeChatDevTools.desktop"
+      appstreamcli validate --no-net "$target/usr/share/metainfo/io.github.kuloud.WeChatDevTools.metainfo.xml"
+      grep -q 'kuloud' "$target/usr/share/doc/$package/copyright"
+      grep -q '^-rwsr-xr-x root/root .*/electron/chrome-sandbox$' "$work/contents"
+      ;;
+    io.github.kuloud.wechat-devtools)
+      base="$target/opt/apps/$package"
+      runtime="$base/files"
+      desktop="$base/entries/applications/$package.desktop"
+      [[ ! -e "$runtime/electron/chrome-sandbox" ]]
+      ! grep -Eq '^...s|^......s' "$work/contents" || exit 1
+      python3 - "$base/info" "$package" "$(dpkg-deb -f "$deb" Version)" <<'PY'
+import json, pathlib, re, sys
+info = json.loads(pathlib.Path(sys.argv[1]).read_text())
+assert info['appid'] == sys.argv[2] and info['arch'] == ['amd64']
+assert info['version'] == sys.argv[3] and re.fullmatch(r'\d+\.\d+\.\d+\.\d+', info['version'])
+PY
+      [[ -z $(find "$target" -type f ! -path "$base/*" ! -path "$target/DEBIAN/control" ! -path "$target/DEBIAN/md5sums" -print -quit) ]]
+      ;;
+    *) echo "Unexpected package: $package" >&2; exit 1 ;;
+  esac
+  desktop-file-validate "$desktop"
+  grep -Fxq "Exec=${runtime#"$target"}/bin/wechat-devtools %u" "$desktop"
+  [[ -s "$runtime/resources/app.asar" && -L "$runtime/electron/resources" ]]
+  [[ $(readlink -f "$runtime/electron/resources") == "$runtime/resources" ]]
+  [[ $(stat -c %a "$runtime/electron/electron") == 755 ]]
+  [[ ! -d "$runtime/resources/app.asar.unpacked/bin/adb-win" ]]
+  for exe in bin/wechat-devtools bin/wechat-devtools-cli bin/node bin/wechatide \
+    resources/app.asar.unpacked/node_modules/{wcc-exec/wcc,wcc-exec/wcsc,@vscode/ripgrep/bin/rg}; do
+    test -x "$runtime/$exe"
+  done
+  echo "Verified $deb"
 done
+test -d "$work/wechat-devtools-linux"
+test -d "$work/io.github.kuloud.wechat-devtools"

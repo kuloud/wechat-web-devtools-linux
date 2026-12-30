@@ -1,6 +1,6 @@
 {
-    "appid": "io.github.msojocs.wechat-devtools",
-    "name": "WeChat Dev Tools",
+    "appid": "io.github.kuloud.wechat-devtools",
+    "name": "WeChat DevTools for Linux",
     "version": "BUILD_VERSION",
     "arch": ["amd64"],
     "permissions": {

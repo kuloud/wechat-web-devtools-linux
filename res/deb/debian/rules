@@ -1,0 +1,21 @@
+#!/usr/bin/make -f
+package := wechat-devtools-linux
+runtime := debian/$(package)/usr/lib/$(package)
+
+%:
+	dh $@
+
+# This is a binary repack. Keep bundled libraries private. Skip DWZ on prelinked vendor debug sections.
+override_dh_makeshlibs:
+override_dh_strip:
+	dh_strip --no-automatic-dbgsym
+override_dh_dwz:
+override_dh_strip_nondeterminism:
+
+override_dh_fixperms:
+	dh_fixperms
+	python3 debian/permissions.py $(runtime)
+	chmod 4755 $(runtime)/electron/chrome-sandbox
+
+override_dh_shlibdeps:
+	dh_shlibdeps -l$(runtime)/electron:$(runtime)/resources/app.asar.unpacked/node_modules/skyline-addon/build

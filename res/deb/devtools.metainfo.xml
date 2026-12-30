@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.kuloud.WeChatDevTools</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <name>WeChat DevTools for Linux</name>
+  <name xml:lang="zh-CN">微信开发者工具 Linux 版</name>
+  <summary>Develop and debug WeChat Mini Programs</summary>
+  <summary xml:lang="zh-CN">开发和调试微信小程序</summary>
+  <developer id="io.github.kuloud"><name>kuloud</name></developer>
+  <description>
+    <p>This unofficial Linux port brings the WeChat Mini Program editor, simulator and debugger to Linux desktops. Open a project to edit code and inspect its layout and network activity.</p>
+    <p xml:lang="zh-CN">这是微信开发者工具的非官方 Linux 移植版，可编辑小程序项目，在模拟器中查看页面布局，并使用调试器检查网络请求。</p>
+    <p>The package includes proprietary WeChat DevTools components from Tencent.</p>
+    <p xml:lang="zh-CN">安装包包含腾讯的专有微信开发者工具组件。</p>
+  </description>
+  <launchable type="desktop-id">io.github.kuloud.WeChatDevTools.desktop</launchable>
+  <url type="homepage">https://github.com/kuloud/wechat-web-devtools-linux</url>
+  <url type="vcs-browser">https://github.com/kuloud/wechat-web-devtools-linux</url>
+  <categories><category>Development</category><category>IDE</category></categories>
+  <releases><release version="@VERSION@" date="@DATE@"/></releases>
+</component>
