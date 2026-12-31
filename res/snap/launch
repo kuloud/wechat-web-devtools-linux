@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eu
+desktop=$SNAP/gnome-platform/usr
+libs=$desktop/lib/x86_64-linux-gnu
+gpu=$SNAP/gpu-2404
+export LD_LIBRARY_PATH="$SNAP/lib:$libs:$desktop/lib:${LD_LIBRARY_PATH:-}"
+export XDG_DATA_DIRS="$desktop/share:${XDG_DATA_DIRS:-/usr/share}"
+export XDG_CONFIG_HOME="$SNAP_USER_DATA/.config"
+export XDG_CACHE_HOME="$SNAP_USER_COMMON/.cache"
+export GTK_USE_PORTAL=1
+export GSETTINGS_SCHEMA_DIR="$desktop/share/glib-2.0/schemas"
+export GIO_MODULE_DIR="$libs/gio/modules"
+if [[ -n ${WAYLAND_DISPLAY:-} && $WAYLAND_DISPLAY != /* ]]; then
+    socket="$(dirname "$XDG_RUNTIME_DIR")/$WAYLAND_DISPLAY"
+    if [[ -S $socket && ! -e $XDG_RUNTIME_DIR/$WAYLAND_DISPLAY ]]; then
+        ln -sfn "$socket" "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
+    fi
+fi
+exec "$gpu/bin/gpu-2404-provider-wrapper" "$SNAP/devtools/bin/wechat-devtools" "$@"

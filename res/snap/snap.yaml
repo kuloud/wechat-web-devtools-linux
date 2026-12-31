@@ -1,0 +1,36 @@
+name: wechat-devtools-linux
+version: '@VERSION@'
+summary: WeChat Mini Program IDE for Linux
+description: |
+  Unofficial Linux port of WeChat DevTools with the editor, simulator
+  and debugger. Includes proprietary components from Tencent.
+base: core24
+architectures: [amd64]
+confinement: strict
+grade: devel
+license: Proprietary
+plugs:
+  gnome-46-2404:
+    interface: content
+    target: $SNAP/gnome-platform
+    default-provider: gnome-46-2404
+  gpu-2404:
+    interface: content
+    target: $SNAP/gpu-2404
+    default-provider: mesa-2404
+apps:
+  wechat-devtools-linux:
+    command: bin/launch
+    plugs:
+      - desktop
+      - desktop-legacy
+      - wayland
+      - x11
+      - opengl
+      - audio-playback
+      - browser-support
+      - home
+      - network
+      - network-bind
+      - gnome-46-2404
+      - gpu-2404
