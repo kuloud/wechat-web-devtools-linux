@@ -19,7 +19,7 @@ jobs:
       - name: Install packaging tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends desktop-file-utils flatpak snapd squashfs-tools fonts-droid-fallback libxkbfile1 libgssapi-krb5-2 libkeyutils1
+          sudo apt-get install -y --no-install-recommends desktop-file-utils flatpak snapd squashfs-tools binutils patchelf fonts-droid-fallback libxkbfile1 libgssapi-krb5-2 libkeyutils1
       - name: Build and verify in temporary directories
         run: |
           tools/build-portable.sh "${{ matrix.format }}" input/wechat-devtools-linux_*.deb dist

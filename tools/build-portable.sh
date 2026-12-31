@@ -65,6 +65,10 @@ snap)
     mkdir -p "$tree"/{bin,meta/gui,gnome-platform,gpu-2404,lib}
     # Strict snap confinement supplies the outer sandbox. Do not ship a setuid helper.
     sed -i 's|^exec "\$root_dir/electron/electron" |exec "$root_dir/electron/electron" --no-sandbox |' "$launcher"
+    # Compiler workers launch Electron with a minimal environment. DT_RPATH
+    # covers indirect dependencies too, even when LD_LIBRARY_PATH is absent.
+    patchelf --force-rpath --set-rpath '$ORIGIN:$ORIGIN/../../lib:$ORIGIN/../../gnome-platform/usr/lib/x86_64-linux-gnu:$ORIGIN/../../gnome-platform/usr/lib/x86_64-linux-gnu/libproxy:$ORIGIN/../../gpu-2404/usr/lib/x86_64-linux-gnu' \
+      "$app/electron/electron"
     mv "$app" "$tree/devtools"
     install -m755 res/snap/launch "$tree/bin/launch"
     install -Dm644 res/snap/fonts.conf "$tree/etc/fonts.conf"

@@ -37,6 +37,12 @@ case "$file" in
     test -s "$root/meta/gui/icon.png"
     test -s "$root/meta/gui/wechat-devtools-linux.desktop"
     bash -n "$root/bin/launch"
+    # RUNPATH alone is insufficient for the compiler's transitive dependencies.
+    readelf -d "$root/devtools/electron/electron" > "$work/dynamic"
+    grep -F '(RPATH)' "$work/dynamic" > "$work/rpath"
+    for dir in gnome-platform gpu-2404; do
+        grep -Fq "\$ORIGIN/../../$dir/usr/lib/x86_64-linux-gnu" "$work/rpath"
+    done
     ;;
 *) exit 1 ;;
 esac
