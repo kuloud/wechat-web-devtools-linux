@@ -9,6 +9,8 @@
 | 格式 | 使用方法 |
 | --- | --- |
 | Debian / Ubuntu | 选择 `wechat-devtools-linux_amd64.deb`，运行 `sudo apt install ./wechat-devtools-linux_amd64.deb`。 |
+| Flatpak | 校验后运行 `flatpak install --user ./io.github.kuloud.WeChatDevTools.flatpak`。默认可访问文档目录。 |
+| Snap | 下载 `wechat-devtools-linux_amd64.snap`，先阅读[本地安装与权限](docs/Packaging.MD#snap)。 |
 | AppImage | 运行 `chmod +x 文件名.AppImage`，再执行 `./文件名.AppImage`。 |
 | tar.gz | 解压后进入目录，运行 `./bin/wechat-devtools`。 |
 

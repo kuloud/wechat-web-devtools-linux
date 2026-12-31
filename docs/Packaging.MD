@@ -23,4 +23,51 @@ lintian --show-overrides --fail-on error tmp/build/wechat-devtools-linux_*.deb
 
 [Debian 文档与版权文件](https://www.debian.org/doc/debian-policy/ch-docs) · [AppStream 桌面应用](https://www.freedesktop.org/software/appstream/docs/sect-Metadata-Application.html) · [Lintian 嵌入库说明](https://lintian.debian.org/tags/embedded-library.html)
 
-[Flathub](https://docs.flathub.org/docs/for-app-authors/submission) 和 [Snap Store](https://documentation.ubuntu.com/security/security-features/privilege-restriction/snap-confinement/) 使用各自的打包和权限模型。本流程只生成 DEB、AppImage 和 tar.gz。
+## Flatpak 与 Snap 构建
+
+[Actions](../.github/workflows/build-portable.yml) 在 Ubuntu 24.04 amd64 上复用已通过检查的 DEB，移除 SUID 辅助程序，分别生成两个包。构建脚本只解包，不安装 IDE。使用工作流列出的系统依赖，本地复现步骤如下。
+
+```bash
+tools/build-portable.sh flatpak tmp/build/wechat-devtools-linux_*.deb
+tools/build-portable.sh snap tmp/build/wechat-devtools-linux_*.deb
+test/portable-packages.sh tmp/build/io.github.kuloud.WeChatDevTools.flatpak
+test/portable-packages.sh tmp/build/wechat-devtools-linux_amd64.snap
+```
+
+两种格式通过检查后，GitHub Release 将它们纳入同一份 SHA256SUMS。下载后先[核对签名和摘要](../README.MD#校验下载)。这里发布的是供本地安装的文件，未提交到 [Flathub](https://docs.flathub.org/docs/for-app-authors/submission) 或 Snap Store。更新时需重新下载并校验。
+
+## Flatpak
+
+采用 Freedesktop 26.08、Electron2 BaseApp 和 Zypak，补充 nodegit 所需的 Kerberos 库。安装[单文件包](https://docs.flatpak.org/en/latest/single-file-bundles.html)时可能需要联网获取运行时。
+
+```bash
+flatpak install --user ./io.github.kuloud.WeChatDevTools.flatpak
+flatpak run io.github.kuloud.WeChatDevTools
+```
+
+默认授予文档目录读写权限。项目位于其他目录时，可以只在这次启动时[授权指定目录](https://docs.flatpak.org/en/latest/sandbox-permissions.html)。请将路径替换为实际项目路径。
+
+```bash
+flatpak run --filesystem="$HOME/Dev/my-project" io.github.kuloud.WeChatDevTools
+```
+
+## Snap
+
+采用 core24 和 [strict 隔离](https://documentation.ubuntu.com/security/security-features/privilege-restriction/snap-confinement/)，使用 gnome-46-2404 和 mesa-2404 提供桌面与图形库。为避免嵌套沙箱冲突，此包启动时传入 `--no-sandbox`，不提供 Electron 内层沙箱保护。只打开可信项目。
+
+GitHub 提供的本地包没有 Snap Store 断言。`--dangerous` 跳过商店签名检查，务必先校验发布清单。安装后检查内容接口是否连接。
+
+```bash
+sudo snap install --dangerous ./wechat-devtools-linux_amd64.snap
+snap connections wechat-devtools-linux
+```
+
+如内容接口未连接，先安装相应提供包，再连接缺失的接口。
+
+```bash
+sudo snap install gnome-46-2404 mesa-2404
+sudo snap connect wechat-devtools-linux:gnome-46-2404 gnome-46-2404:gnome-46-2404
+sudo snap connect wechat-devtools-linux:gpu-2404 mesa-2404:gpu-2404
+```
+
+两种沙箱包的宿主机命令、隐藏目录和 USB 设备访问均有限制。自动检查覆盖包结构和入口，登录、模拟器、Git 和真机调试仍需在目标系统实测。

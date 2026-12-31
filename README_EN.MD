@@ -9,6 +9,8 @@ An unofficial Linux x86_64 port that retains the WeChat DevTools IDE and CLI. It
 | Format | How to run |
 | --- | --- |
 | Debian / Ubuntu | Download `wechat-devtools-linux_amd64.deb` and run `sudo apt install ./wechat-devtools-linux_amd64.deb`. |
+| Flatpak | Verify the download and run `flatpak install --user ./io.github.kuloud.WeChatDevTools.flatpak`. The app can access Documents by default. |
+| Snap | Verify `wechat-devtools-linux_amd64.snap` before using `sudo snap install --dangerous ./wechat-devtools-linux_amd64.snap`. This sideload skips Store signature verification. See [permissions](docs/Packaging.MD#snap). |
 | AppImage | Run `chmod +x filename.AppImage`, then `./filename.AppImage`. |
 | tar.gz | Extract the archive, enter its directory and run `./bin/wechat-devtools`. |
 
