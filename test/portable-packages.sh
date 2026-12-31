@@ -17,6 +17,9 @@ case "$file" in
     test -s "$root/share/metainfo/$id.metainfo.xml"
     test -x "$root/bin/wechat-devtools"
     test -x "$root/bin/zypak-wrapper.sh"
+    for lib in libgssapi_krb5.so.2 libkrb5.so.3 libk5crypto.so.3 libkrb5support.so.0 libkeyutils.so.1; do
+        test -s "$root/lib/$lib"
+    done
     grep -Fq 'exec /app/bin/zypak-wrapper ' "$root/bin/wechat-devtools"
     ;;
 *.snap)

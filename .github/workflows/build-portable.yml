@@ -19,7 +19,7 @@ jobs:
       - name: Install packaging tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends desktop-file-utils flatpak ostree snapd squashfs-tools libxkbfile1
+          sudo apt-get install -y --no-install-recommends desktop-file-utils flatpak ostree snapd squashfs-tools libxkbfile1 libgssapi-krb5-2 libkeyutils1
       - name: Build and verify without installation
         run: |
           tools/build-portable.sh "${{ matrix.format }}" input/wechat-devtools-linux_*.deb dist

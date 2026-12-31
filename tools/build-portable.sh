@@ -36,6 +36,11 @@ flatpak)
     cp -a "$(flatpak info --user -l "$base")/files" "$files"
     chmod -R u+w "$files"
     test -x "$files/bin/zypak-wrapper.sh"
+    # nodegit needs Kerberos, which is absent from Freedesktop 26.08.
+    cp -L /usr/lib/x86_64-linux-gnu/{libgssapi_krb5.so.2,libkrb5.so.3,libk5crypto.so.3,libkrb5support.so.0,libkeyutils.so.1} "$files/lib/"
+    for pkg in libgssapi-krb5-2 libkrb5-3 libk5crypto3 libkrb5support0 libkeyutils1; do
+        install -Dm644 "/usr/share/doc/$pkg/copyright" "$files/share/licenses/$pkg/copyright"
+    done
     sed -i 's|^exec "\$root_dir/electron/electron" |exec /app/bin/zypak-wrapper "$root_dir/electron/electron" |' "$launcher"
     sed -i 's|^Exec=.*|Exec=wechat-devtools %u|' "$desktop"
     desktop-file-validate "$desktop"
