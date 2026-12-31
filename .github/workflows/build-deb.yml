@@ -23,7 +23,8 @@ jobs:
       - name: Download artifacts
         uses: actions/download-artifact@v8
         with:
-          pattern: wechat-devtools-*.src
+          name: wechat-devtools-${{ matrix.ARCH }}.src
+          path: wechat-devtools-${{ matrix.ARCH }}.src
 
       - name: Generate TAG
         id: tag
