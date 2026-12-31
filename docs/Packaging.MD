@@ -70,4 +70,17 @@ sudo snap connect wechat-devtools-linux:gnome-46-2404 gnome-46-2404:gnome-46-240
 sudo snap connect wechat-devtools-linux:gpu-2404 mesa-2404:gpu-2404
 ```
 
-两种沙箱包的宿主机命令、隐藏目录和 USB 设备访问均有限制。自动检查覆盖包结构和入口，登录、模拟器、Git 和真机调试仍需在目标系统实测。
+两种沙箱包的宿主机命令、隐藏目录和 USB 设备访问均有限制。自动检查覆盖包结构和入口，图形界面需要单独回归。
+
+## 隔离环境回归
+
+Ubuntu 24.04 x86_64 虚拟机使用 Xvfb 和独立用户目录。游客模式下，两种包均已验证项目导入、WXML 和 WXSS 编译、模拟器点击与滚动，以及版本管理面板的差异、暂存和本地提交。未验证 Wayland、硬件加速、登录、远程 Git 或真机预览。
+
+- Flatpak 的 CI 检查使用临时用户安装。运行时若看不到项目目录，检查 `xdg-user-dir DOCUMENTS`，或按上文单独授权项目路径。
+- Snap 自带中文后备字体。若项目窗口打开后模拟器白屏，先检查两个内容接口，再检查编译进程能否在干净的环境中加载 GNOME 和 Mesa 的动态库。在 `snap run --shell wechat-devtools-linux` 内执行下列命令，正常时会输出 Node 版本。
+
+```bash
+env -i ELECTRON_RUN_AS_NODE=1 "$SNAP/devtools/electron/electron" -p process.version
+```
+
+每次升级 Electron 或切换运行时后，使用新用户导入本地测试项目，修改页面文案和样式，再重新编译。确认页面更新且按钮可交互，最后在临时 Git 仓库中检查差异并提交。测试本地预览无需上传项目。
