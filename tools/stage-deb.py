@@ -1,4 +1,4 @@
-"""Generate Debian and deepin payloads from the Linux runtime, never an installed IDE."""
+"""Generate the Debian payload from the Linux runtime, never an installed IDE."""
 from datetime import datetime, timezone
 from email.utils import format_datetime
 import json
@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 import re
 import shutil
-import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -97,47 +96,7 @@ Third-party extensions retain their own license notices.
           meta.replace('@VERSION@', version).replace('@DATE@', NOW.date().isoformat()))
 
 
-def deepin(deb, revision):
-    # Reuse the normalized payload and the ELF dependencies calculated by debhelper.
-    info = json.loads((ROOT / 'res/deepin/info.json').read_text())
-    appid = info['appid']
-    version = info['version'] = f'{VERSION}.{revision}'
-    target = ROOT / 'tmp' / appid
-    if target.exists():
-        shutil.rmtree(target)
-    base = target / 'opt/apps' / appid
-    write(base / 'info', json.dumps(info, indent=2) + '\n')
-    desktop(base / 'entries', appid, f'/opt/apps/{appid}/files')
-    files = base / 'files'
-    shutil.copytree(WORK / 'debian' / PACKAGE / RUNTIME, files, symlinks=True)
-    # Store apps must not ship a privileged helper. Chromium uses user namespaces.
-    (files / 'electron/chrome-sandbox').unlink()
-    write(files / 'doc/copyright', (WORK / 'debian/copyright').read_text())
-    deps = subprocess.check_output(['dpkg-deb', '-f', deb, 'Depends'], text=True).strip()
-    control = (DEB / 'debian/control').read_text().split('\n\nPackage: ')[1]
-    description = control[control.index('Description:'):]
-    write(target / 'DEBIAN/control', f"""Package: {appid}
-Version: {version}
-Architecture: amd64
-Maintainer: kuloud <kuloud@outlook.com>
-Section: non-free/devel
-Priority: optional
-Depends: {deps}
-{description}""")
-    with (target / 'DEBIAN/md5sums').open('wb') as sums:
-        subprocess.run(['bash', '-o', 'pipefail', '-c',
-                        'find opt -type f -print0 | LC_ALL=C sort -z | xargs -0 md5sum'],
-                       cwd=target, stdout=sums, check=True)
-    subprocess.run(['dpkg-deb', '--root-owner-group', '-Zxz', '-z3', '--build', target,
-                    ROOT / 'tmp/build' / f'{appid}_{version}_amd64.deb'], check=True)
-
-
 if __name__ == '__main__':
     if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', VERSION):
         raise ValueError('Expected a three-part WeChat DevTools version')
-    if sys.argv[1] == 'stage':
-        stage(sys.argv[2])
-    elif sys.argv[1] == 'deepin':
-        deepin(*sys.argv[2:])
-    else:
-        raise ValueError('Expected stage or deepin')
+    stage(sys.argv[1])

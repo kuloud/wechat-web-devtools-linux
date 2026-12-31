@@ -8,13 +8,6 @@ class CheckDark {
             let monitor = null;
             const { DESKTOP_SESSION } = process.env;
             switch (DESKTOP_SESSION) {
-                case "deepin":
-                    monitor = spawn("gsettings", [
-                        "monitor",
-                        "com.deepin.dde.appearance",
-                        "gtk-theme",
-                    ]);
-                    break;
                 case "gnome":
                 case "gnome-classic":
                     monitor = spawn("gsettings", [
@@ -53,11 +46,6 @@ class CheckDark {
             console.log(DESKTOP_SESSION);
             let theme = "";
             switch (DESKTOP_SESSION) {
-                case "deepin":
-                    theme = execSync(
-                        `gsettings get com.deepin.dde.appearance gtk-theme`
-                    );
-                    break;
                 case "gnome":
                 case "gnome-classic":
                     theme = execSync(
@@ -206,11 +194,6 @@ function original() {
                     console.log(DESKTOP_SESSION);
                     let theme = "";
                     switch (DESKTOP_SESSION) {
-                        case "deepin":
-                            theme = execSync(
-                                `gsettings get com.deepin.dde.appearance gtk-theme`
-                            );
-                            break;
                         case "gnome":
                         case "gnome-classic":
                             theme = execSync(
@@ -247,13 +230,6 @@ function original() {
                     let monitor = null;
                     const { DESKTOP_SESSION } = process.env;
                     switch (DESKTOP_SESSION) {
-                        case "deepin":
-                            monitor = spawn("gsettings", [
-                                "monitor",
-                                "com.deepin.dde.appearance",
-                                "gtk-theme",
-                            ]);
-                            break;
                         case "gnome":
                         case "gnome-classic":
                             monitor = spawn("gsettings", [

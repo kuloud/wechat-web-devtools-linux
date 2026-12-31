@@ -9,7 +9,6 @@ An unofficial Linux x86_64 port that retains the WeChat DevTools IDE and CLI. It
 | Format | How to run |
 | --- | --- |
 | Debian / Ubuntu | Download `wechat-devtools-linux_amd64.deb` and run `sudo apt install ./wechat-devtools-linux_amd64.deb`. |
-| deepin / UOS | Choose `io.github.kuloud.wechat-devtools_amd64.deb` for the store layout. This is a submission candidate. |
 | AppImage | Run `chmod +x filename.AppImage`, then `./filename.AppImage`. |
 | tar.gz | Extract the archive, enter its directory and run `./bin/wechat-devtools`. |
 

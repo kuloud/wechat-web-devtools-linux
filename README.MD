@@ -9,7 +9,6 @@
 | 格式 | 使用方法 |
 | --- | --- |
 | Debian / Ubuntu | 选择 `wechat-devtools-linux_amd64.deb`，运行 `sudo apt install ./wechat-devtools-linux_amd64.deb`。 |
-| deepin / UOS | 选择 `io.github.kuloud.wechat-devtools_amd64.deb`，这是按商店目录规范构建的候选包。 |
 | AppImage | 运行 `chmod +x 文件名.AppImage`，再执行 `./文件名.AppImage`。 |
 | tar.gz | 解压后进入目录，运行 `./bin/wechat-devtools`。 |
 

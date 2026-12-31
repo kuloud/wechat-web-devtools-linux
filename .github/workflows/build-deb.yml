@@ -63,10 +63,10 @@ jobs:
         run: |
           mkdir -p tmp/build
           tools/build-prepare.sh
-          tools/build-deepin.sh "$BUILD_VERSION"
+          tools/build-deb.sh "$BUILD_VERSION"
           for deb in tmp/build/*.deb; do dpkg-deb --info "$deb"; done
 
-      - name: Validate Debian and deepin packages without installing
+      - name: Validate Debian package without installing
         run: bash test/deb-permissions-test.sh
 
       - name: Check Debian policy and report vendor library exceptions
@@ -86,7 +86,6 @@ jobs:
         run: |
           cd tmp/build
           mv wechat-devtools-linux_*_amd64.deb wechat-devtools-linux_amd64.deb
-          mv io.github.kuloud.wechat-devtools_*_amd64.deb io.github.kuloud.wechat-devtools_amd64.deb
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

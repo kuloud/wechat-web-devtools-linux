@@ -1,5 +1,4 @@
 #!/bin/bash
-# Build the conventional DEB first, then the separate deepin store payload.
 set -euo pipefail
 umask 022
 cd "$(dirname "$0")/.."
@@ -23,7 +22,7 @@ fi
 [[ $revision =~ ^[0-9]+$ ]]
 dpkg --validate-version "$deb_version"
 mkdir -p tmp/build
-python3 tools/stage-deb.py stage "$deb_version"
+python3 tools/stage-deb.py "$deb_version"
 args=(-b -us -uc)
 if [[ ${SIGN_DEB:-false} == true ]]; then
     args=(-b --force-sign "-k${DEB_SIGN_KEYID:?Missing signing key fingerprint}")
@@ -34,4 +33,3 @@ fi
 )
 deb="wechat-devtools-linux_${deb_version}_amd64.deb"
 mv "tmp/$deb" "tmp/build/$deb"
-python3 tools/stage-deb.py deepin "tmp/build/$deb" "$revision"
