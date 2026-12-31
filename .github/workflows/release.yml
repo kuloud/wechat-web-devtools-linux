@@ -30,9 +30,13 @@ jobs:
     secrets:
       GPG_SIGNING_KEY: ${{ secrets.GPG_SIGNING_KEY }}
 
+  build-portable:
+    needs: build-deb
+    uses: ./.github/workflows/build-portable.yml
+
   upload:
     name: Verify and publish packages
-    needs: [build-tar, build-deb]
+    needs: [build-tar, build-deb, build-portable]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -59,7 +63,9 @@ jobs:
           chmod +x WeChat*.AppImage
           ./WeChat*.AppImage --appimage-extract resources/app.asar
           test -s squashfs-root/resources/app.asar
-          sha256sum WeChat*.AppImage *.tar.gz *.deb > SHA256SUMS
+          test -s io.github.kuloud.WeChatDevTools.flatpak
+          test -s wechat-devtools-linux_amd64.snap
+          sha256sum WeChat*.AppImage *.tar.gz *.deb *.flatpak *.snap > SHA256SUMS
       - name: Configure optional release signing
         id: gpg
         env:
@@ -85,4 +91,6 @@ jobs:
             dist/WeChat*.AppImage
             dist/*.tar.gz
             dist/*.deb
+            dist/*.flatpak
+            dist/*.snap
             dist/SHA256SUMS*

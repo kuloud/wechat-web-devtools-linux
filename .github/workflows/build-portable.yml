@@ -1,0 +1,32 @@
+name: Build Flatpak and Snap
+
+on:
+  workflow_call:
+
+jobs:
+  portable:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        format: [flatpak, snap]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: wechat-devtools-deb-x86_64.build
+          path: input
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends desktop-file-utils flatpak ostree snapd squashfs-tools libxkbfile1
+      - name: Build and verify without installation
+        run: |
+          tools/build-portable.sh "${{ matrix.format }}" input/wechat-devtools-linux_*.deb dist
+          test/portable-packages.sh dist/*.${{ matrix.format }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wechat-devtools-${{ matrix.format }}-x86_64.build
+          path: dist/*.${{ matrix.format }}
+          if-no-files-found: error
+          compression-level: 0
