@@ -3,7 +3,9 @@ set -eu
 desktop=$SNAP/gnome-platform/usr
 libs=$desktop/lib/x86_64-linux-gnu
 gpu=$SNAP/gpu-2404
-export LD_LIBRARY_PATH="$SNAP/lib:$libs:$desktop/lib:${LD_LIBRARY_PATH:-}"
+export LD_LIBRARY_PATH="$SNAP/lib:$libs:$libs/libproxy:$desktop/lib:${LD_LIBRARY_PATH:-}"
+export FONTCONFIG_PATH="$SNAP/gnome-platform/etc/fonts"
+export FONTCONFIG_FILE="$SNAP/etc/fonts.conf"
 export XDG_DATA_DIRS="$desktop/share:${XDG_DATA_DIRS:-/usr/share}"
 export XDG_CONFIG_HOME="$SNAP_USER_DATA/.config"
 export XDG_CACHE_HOME="$SNAP_USER_COMMON/.cache"
