@@ -1,5 +1,5 @@
 #!/bin/bash
-# Import to a temporary OSTree repository or unpack SquashFS. Never run the IDE.
+# Install into a temporary Flatpak user directory or unpack SquashFS. Never run the IDE.
 set -euo pipefail
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -7,12 +7,15 @@ file=$(realpath "${1:?Expected a .flatpak or .snap file}")
 id=io.github.kuloud.WeChatDevTools
 case "$file" in
 *.flatpak)
-    repo=$work/repo
-    ostree init --repo="$repo" --mode=archive-z2
-    flatpak build-import-bundle "$repo" "$file"
-    ostree checkout --repo="$repo" --user-mode "app/$id/x86_64/stable" "$work/tree"
-    grep -Fxq 'command=wechat-devtools' "$work/tree/metadata"
-    root=$work/tree/files
+    # Exercise the user install path without modifying the runner's remotes or apps.
+    export HOME="$work/home" FLATPAK_USER_DIR="$work/user"
+    export XDG_DATA_HOME="$work/data" XDG_CONFIG_HOME="$work/config" XDG_CACHE_HOME="$work/cache"
+    mkdir -p "$HOME"
+    flatpak install --user --noninteractive --no-deps --no-related --bundle "$file"
+    tree=$(flatpak info --user --show-location "$id/x86_64/stable")
+    [[ $tree == "$FLATPAK_USER_DIR/app/$id/x86_64/stable/"* ]]
+    grep -Fxq 'command=wechat-devtools' "$tree/metadata"
+    root=$tree/files
     desktop-file-validate "$root/share/applications/$id.desktop"
     test -s "$root/share/metainfo/$id.metainfo.xml"
     test -x "$root/bin/wechat-devtools"

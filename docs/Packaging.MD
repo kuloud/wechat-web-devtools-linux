@@ -25,7 +25,7 @@ lintian --show-overrides --fail-on error tmp/build/wechat-devtools-linux_*.deb
 
 ## Flatpak 与 Snap 构建
 
-[Actions](../.github/workflows/build-portable.yml) 在 Ubuntu 24.04 amd64 上复用已通过检查的 DEB，移除 SUID 辅助程序，分别生成两个包。构建脚本只解包，不安装 IDE。使用工作流列出的系统依赖，本地复现步骤如下。
+[Actions](../.github/workflows/build-portable.yml) 在 Ubuntu 24.04 amd64 上复用已通过检查的 DEB，移除 SUID 辅助程序，分别生成两个包。Flatpak 检查安装到临时用户目录，Snap 检查解包到临时目录。两者都不启动 IDE。使用工作流列出的系统依赖，本地复现步骤如下。
 
 ```bash
 tools/build-portable.sh flatpak tmp/build/wechat-devtools-linux_*.deb
